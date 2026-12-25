@@ -122,7 +122,7 @@ const drawStone = (ctx: CanvasRenderingContext2D, variant: number, rand: () => n
 const drawMineral = (ctx: CanvasRenderingContext2D, variant: number, frame: number) => {
     const glow = 0.8 + Math.sin(frame * 0.1) * 0.2;
     ctx.shadowColor = `hsla(187, 100%, 70%, ${glow})`;
-    ctx.shadowBlur = 15;
+    ctx.shadowBlur = 15 * ctx.getTransform().a; // shadows ignore the canvas transform
 
     const drawCrystal = (x: number, y: number, size: number) => {
         const grad = ctx.createRadialGradient(x, y, size * 0.1, x, y, size * 0.8);
@@ -176,7 +176,7 @@ const drawOreVein = (ctx: CanvasRenderingContext2D, variant: number, color1: str
     grad.addColorStop(1, color2);
     ctx.strokeStyle = grad;
     ctx.shadowColor = color1;
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 10 * ctx.getTransform().a;
     ctx.lineWidth = 4;
 
     switch (variant) {

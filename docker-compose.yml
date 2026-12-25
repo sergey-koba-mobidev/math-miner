@@ -1,0 +1,50 @@
+x-node: &node
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+  working_dir: /app
+  volumes:
+    - .:/app
+    - node_modules:/app/node_modules
+
+services:
+  # Vite dev server with hot reload: http://localhost:5173/math-miner/
+  # (use http://<your-LAN-IP>:5173/math-miner/ to test on a real iPhone/iPad)
+  dev:
+    <<: *node
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "5173:5173"
+
+  # Production build + preview (service worker active): http://localhost:4173/math-miner/
+  preview:
+    <<: *node
+    command: sh -c "npm install && npm run build && npm run preview -- --host 0.0.0.0"
+    ports:
+      - "4173:4173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4173/math-miner/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      retries: 60
+
+  # Layout and rendering tests in WebKit (Safari's engine) against the preview server
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.66.0-noble
+    user: "1000:1000"
+    working_dir: /app
+    profiles: [test]
+    depends_on:
+      preview:
+        condition: service_healthy
+    environment:
+      HOME: /tmp
+      BASE_URL: http://preview:4173/math-miner/
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    command: npx playwright test
+
+volumes:
+  node_modules:

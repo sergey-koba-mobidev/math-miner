@@ -17,7 +17,6 @@ import { t } from './services/translation';
 const App: React.FC = () => {
   const {
     // State & Refs
-    mineContainerRef,
     lootAnimations,
     resources,
     accessibleDepth,
@@ -32,6 +31,8 @@ const App: React.FC = () => {
     deepestRow,
     diggingAnimationTarget,
     modalState,
+    answersLockedUntil,
+    handleWrongAnswer,
     rewardMessage,
     isShopOpen,
     freeUpgradeInfo,
@@ -69,8 +70,7 @@ const App: React.FC = () => {
   } = useGameLoop();
 
   return (
-    <div className="h-screen w-screen flex flex-col font-mono bg-[#3a2d27]">
-      {/* FIX: The prop is called onAnimationEnd, not onEnd. */}
+    <div className="app-shell flex flex-col short:flex-row font-mono bg-[#3a2d27]">
       <LootAnimationLayer animations={lootAnimations} onAnimationEnd={handleLootAnimationEnd} />
       <TopBar 
         resources={resources} 
@@ -91,7 +91,6 @@ const App: React.FC = () => {
         superpowerTurnsLeft={superpowerTurnsLeft}
       />
       <Mine 
-        ref={mineContainerRef}
         grid={mineGrid} 
         onDig={handleDig} 
         deepestRow={deepestRow} 
@@ -101,6 +100,8 @@ const App: React.FC = () => {
         <MathModal 
           problem={modalState.problem} 
           onSolve={handleSolveProblem}
+          onWrongAnswer={handleWrongAnswer}
+          lockedUntil={answersLockedUntil}
           dynamiteCount={resources.DYNAMITE}
           language={language}
           title={modalState.type === 'superpower' ? t('superpowerModalTitle', language) : t('solveToDig', language)}

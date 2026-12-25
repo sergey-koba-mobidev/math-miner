@@ -1,8 +1,8 @@
-import React, { useRef, useEffect } from 'react';
+import React from 'react';
 import type { EquipmentLevels, EquipmentSlot, ResourceType } from '../types';
 import { EQUIPMENT_DATA } from '../data/equipment';
 import { RESOURCE_ICONS } from './icons/GameIcons';
-import { drawCharacter } from '../services/drawing/characterDrawers';
+import { CharacterSprite } from './CharacterSprite';
 import { Language, t, tEquip, tSlot } from '../services/translation';
 
 
@@ -35,55 +35,6 @@ const formatStat = (key: string, value: number) => {
     }
 }
 
-// Reusable canvas component for rendering the hero based on equipment
-interface HeroPreviewCanvasProps {
-  equipmentLevels: EquipmentLevels;
-  className?: string;
-}
-
-const HeroPreviewCanvas: React.FC<HeroPreviewCanvasProps> = ({ equipmentLevels, className }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animationFrameRef = useRef<number | null>(null);
-  const frameCounter = useRef(0);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const coloration = { hueRotate: 0 };
-
-    let lastTime = 0;
-    const animate = (timestamp: number) => {
-      if (timestamp - lastTime > 120) { // ~8 FPS
-        lastTime = timestamp;
-        frameCounter.current += 1;
-        drawCharacter(ctx, 'HERO', frameCounter.current, { coloration, equipment: equipmentLevels });
-      }
-      animationFrameRef.current = requestAnimationFrame(animate);
-    };
-    
-    animate(0);
-
-    return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-    };
-  }, [equipmentLevels]);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      width="64"
-      height="64"
-      className={className}
-      style={{ imageRendering: 'pixelated' }}
-    />
-  );
-};
-
 export const ShopModal: React.FC<ShopModalProps> = ({ onClose, onUpgrade, equipmentLevels, resources, isTestingMode, language }) => {
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-20" onClick={onClose}>
@@ -114,15 +65,16 @@ export const ShopModal: React.FC<ShopModalProps> = ({ onClose, onUpgrade, equipm
                             <div className="flex justify-around items-center my-2 bg-stone-800 p-2 rounded-md">
                                 <div>
                                     <p className="text-center text-xs text-stone-400 mb-1">{t('current', language)}</p>
-                                    <HeroPreviewCanvas equipmentLevels={equipmentLevels} className="w-16 h-16" />
+                                    <CharacterSprite spriteKey="HERO" equipment={equipmentLevels} className="w-16 h-16" />
                                 </div>
                                 {nextItem && (
                                     <>
                                         <div className="text-green-400 text-2xl">&rarr;</div>
                                         <div>
                                             <p className="text-center text-xs text-green-300 mb-1">{t('upgrade', language)}</p>
-                                            <HeroPreviewCanvas 
-                                                equipmentLevels={{...equipmentLevels, [slot]: currentLevel + 1}} 
+                                            <CharacterSprite 
+                                                spriteKey="HERO"
+                                                equipment={{...equipmentLevels, [slot]: currentLevel + 1}} 
                                                 className="w-16 h-16" 
                                             />
                                         </div>

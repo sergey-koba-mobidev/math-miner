@@ -17,7 +17,7 @@ export const FreeUpgradeModal: React.FC<FreeUpgradeModalProps> = ({ item, onClos
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-20">
-      <div className="bg-stone-800 p-8 rounded-lg shadow-2xl border border-green-400 w-full max-w-md mx-4 text-center">
+      <div className="bg-stone-800 p-4 sm:p-8 short:p-4 max-h-[95%] overflow-y-auto rounded-lg shadow-2xl border border-green-400 w-full max-w-md mx-4 text-center">
         <h2 className="text-3xl font-bold text-green-300 mb-4">
           {t('freeUpgradeTitle', language)}
         </h2>

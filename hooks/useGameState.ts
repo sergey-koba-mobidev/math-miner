@@ -1,10 +1,9 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { initialEquipment } from '../constants';
 import { generateInitialMine } from '../services/mineService';
 import type { TileData, ResourceType, EquipmentLevels } from '../types';
-import { MOBS } from '../data/mobs';
-import { tMob } from '../services/translation';
+import { loadMine, saveMine, DUG_TILES_KEY } from '../services/mineStorage';
 import type { Language } from '../services/translation';
 
 // A utility hook for state that persists in localStorage
@@ -34,12 +33,23 @@ function usePersistentState<T>(key: string, initialValue: T | (() => T)): [T, Re
     return [state, setState];
 }
 
+const usePersistentMine = () => {
+    const [stored] = useState(loadMine);
+    const [grid, setGrid] = useState<TileData[][]>(stored.grid);
+    const baseRef = useRef(stored.base);
+
+    useEffect(() => {
+        baseRef.current = saveMine(grid, baseRef.current);
+    }, [grid]);
+
+    return [grid, setGrid] as const;
+};
 
 export const useGameState = () => {
     const [resources, setResources] = usePersistentState<Record<ResourceType, number>>('resources', {
         DIRT: 0, STONE: 0, MINERAL: 0, SILVER: 0, GOLD: 0, DYNAMITE: 0,
     });
-    const [mineGrid, setMineGrid] = usePersistentState<TileData[][]>('mineGrid', generateInitialMine);
+    const [mineGrid, setMineGrid] = usePersistentMine();
     const [deepestRow, setDeepestRow] = usePersistentState('deepestRow', 0);
     const [equipmentLevels, setEquipmentLevels] = usePersistentState<EquipmentLevels>('equipmentLevels', initialEquipment);
     const [currentMobIndex, setCurrentMobIndex] = usePersistentState('currentMobIndex', 0);
@@ -97,7 +107,7 @@ export const useGameState = () => {
     const handleResetGame = () => {
         // Clear all persistent state keys used by usePersistentState
         Object.keys(localStorage).forEach(key => {
-            if (['resources', 'mineGrid', 'deepestRow', 'equipmentLevels', 'currentMobIndex', 'digsSinceLastReward', 'nextRewardDigCount', 'isTestingMode', 'mathDifficulty', 'resourceMultiplier', 'language', 'superpowerCooldown'].includes(key)) {
+            if (['resources', 'mineGrid', DUG_TILES_KEY, 'deepestRow', 'equipmentLevels', 'currentMobIndex', 'digsSinceLastReward', 'nextRewardDigCount', 'isTestingMode', 'mathDifficulty', 'resourceMultiplier', 'language', 'superpowerCooldown'].includes(key)) {
                 localStorage.removeItem(key);
             }
         });

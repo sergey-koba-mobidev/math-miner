@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { EQUIPMENT_DATA } from '../data/equipment';
 import { MOBS } from '../data/mobs';
-import { t, tMob } from '../services/translation';
+import { t, getMobName } from '../services/translation';
 import type { Language } from '../services/translation';
 import type { CharacterStats, EquipmentLevels, EquipmentSlot, FloatingText, AnimationState, ResourceType } from '../types';
 
@@ -87,13 +87,7 @@ export const useCombatSystem = ({
     
     const mobData = useMemo(() => {
         const mob = MOBS[currentMobIndex];
-        let name = tMob(mob.nameKey as any, language);
-        if (mob.nameKey.startsWith('endless_')) {
-            const baseNameKey = mob.nameKey.replace('endless_', '');
-            const baseName = tMob(baseNameKey as any, language);
-            name = `${t('endless', language)} ${baseName}`;
-        }
-        return { ...mob, name };
+        return { ...mob, name: getMobName(mob, language) };
     }, [currentMobIndex, language]);
 
     const [combatants, setCombatants] = useState<{ hero: CharacterStats; mob: CharacterStats }>({

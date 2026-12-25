@@ -1,12 +1,12 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useGameState } from './useGameState';
-import { useModalState, MathModalState } from './useModalState';
+import { useModalState } from './useModalState';
 import { useCombatSystem } from './useCombatSystem';
 import { generateProblem } from '../services/mathService';
 import { t, tEquip } from '../services/translation';
 import type { TileData, ResourceType, EquipmentSlot, LootAnimation, FloatingText } from '../types';
 import { TileType as TileEnum, ResourceType as ResourceEnum } from '../types';
-import { TILE_SIZE_PX, TILE_ROWS, TILE_COLS } from '../constants';
+import { TILE_ROWS, TILE_COLS } from '../constants';
 import { EQUIPMENT_DATA } from '../data/equipment';
 import { formatStatForModal } from '../utils/formatters';
 
@@ -15,7 +15,6 @@ const rand = (min: number, max: number) => Math.floor(Math.random() * (max - min
 export const useGameLoop = () => {
     const gameState = useGameState();
     const modals = useModalState();
-    const mineContainerRef = useRef<HTMLDivElement>(null);
 
     const [superpowerTurnsLeft, setSuperpowerTurnsLeft] = useState(0);
     const [diggingAnimationTarget, setDiggingAnimationTarget] = useState<{ row: number; col: number; isDynamite: boolean } | null>(null);
@@ -109,6 +108,7 @@ export const useGameLoop = () => {
         if (!modals.mathModalState) return;
         const { type, row, col } = modals.mathModalState;
         modals.setMathModalState(null);
+        if (isCorrect) modals.resetWrongAnswers();
 
         if (type === 'superpower') {
             gameState.setSuperpowerCooldown(10);
@@ -184,7 +184,7 @@ export const useGameLoop = () => {
                 setDiggingAnimationTarget(null);
             }, 600);
         }
-    }, [modals.mathModalState, gameState, combatSystem, handleFreeUpgrade, modals.setMathModalState]);
+    }, [modals.mathModalState, gameState, combatSystem, handleFreeUpgrade, modals.setMathModalState, modals.resetWrongAnswers]);
     
     const handleTriggerSuperpower = useCallback(() => {
         if (gameState.superpowerCooldown > 0) return;
@@ -265,7 +265,6 @@ export const useGameLoop = () => {
         // From useCombatSystem
         ...combatSystem,
         // State managed here
-        mineContainerRef,
         lootAnimations,
         accessibleDepth,
         diggingAnimationTarget,

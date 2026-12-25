@@ -1,60 +1,12 @@
 
 
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { MOBS } from '../data/mobs';
 // FIX: Changed type-only import to allow ResourceType enum to be used as a value.
 import { type MobBaseStats, ResourceType } from '../types';
-import { drawCharacter } from '../services/drawing/characterDrawers';
-import { Language, t, tMob } from '../services/translation';
+import { CharacterSprite } from './CharacterSprite';
+import { Language, t, tMob, getMobName } from '../services/translation';
 import { RESOURCE_ICONS } from './icons/GameIcons';
-
-interface MobPreviewCanvasProps {
-  spriteKey: string;
-  coloration: { hueRotate: number };
-  isSilhouette?: boolean;
-  className?: string;
-}
-
-const MobPreviewCanvas: React.FC<MobPreviewCanvasProps> = ({ spriteKey, coloration, isSilhouette = false, className = "w-16 h-16 flex-shrink-0" }) => {
-    const canvasRef = useRef<HTMLCanvasElement>(null);
-    const animationFrameRef = useRef<number | null>(null);
-    const frameCounter = useRef(0);
-
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-
-        let lastTime = 0;
-        const animate = (timestamp: number) => {
-            if (timestamp - lastTime > 120) { // ~8 FPS
-                lastTime = timestamp;
-                frameCounter.current += 1;
-                drawCharacter(ctx, spriteKey, frameCounter.current, { coloration, isSilhouette });
-            }
-            animationFrameRef.current = requestAnimationFrame(animate);
-        };
-        
-        animate(0);
-
-        return () => {
-            if (animationFrameRef.current) {
-                cancelAnimationFrame(animationFrameRef.current);
-            }
-        };
-    }, [spriteKey, coloration, isSilhouette]);
-
-    return (
-        <canvas
-            ref={canvasRef}
-            width="64"
-            height="64"
-            className={className}
-            style={{ imageRendering: 'pixelated' }}
-        />
-    );
-};
 
 // Simplified loot generation logic for display purposes
 const getPotentialLoot = (mobIndex: number): ResourceType[] => {
@@ -84,13 +36,7 @@ export const BestiaryModal: React.FC<BestiaryModalProps> = ({ isOpen, onClose, h
         if (index > highestMobIndexEncountered && searchTerm === '') return true; // Show the next one as "???" only if not searching
         if (index > highestMobIndexEncountered) return false;
 
-        let name = tMob(mob.nameKey as any, language);
-        if (mob.nameKey.startsWith('endless_')) {
-            const baseNameKey = mob.nameKey.replace('endless_', '');
-            const baseName = tMob(baseNameKey as any, language);
-            name = `${t('endless', language)} ${baseName}`;
-        }
-        return name.toLowerCase().includes(lowerCaseSearch);
+        return getMobName(mob, language).toLowerCase().includes(lowerCaseSearch);
     });
   }, [searchTerm, highestMobIndexEncountered, language]);
   
@@ -124,57 +70,28 @@ export const BestiaryModal: React.FC<BestiaryModalProps> = ({ isOpen, onClose, h
             onChange={e => setSearchTerm(e.target.value)}
             className="w-full p-2 mb-2 rounded bg-stone-900 border border-stone-600 text-white"
           />
-          {/* Mobile Horizontal List */}
-          <div className="md:hidden flex flex-row overflow-x-auto py-2 space-x-2 bg-stone-900/50 rounded-md px-2">
+          {/* Horizontal strip on small screens, vertical list on wide ones */}
+          <div data-testid="mob-list" className="flex flex-row md:flex-col md:flex-grow md:min-h-0 gap-2 overflow-x-auto md:overflow-x-hidden md:overflow-y-auto p-2 bg-stone-900/50 rounded-md">
             {filteredMobs.map((mob) => {
               const mobIndex = MOBS.indexOf(mob);
               const isDiscovered = mobIndex <= highestMobIndexEncountered;
-              let name = isDiscovered ? tMob(mob.nameKey as any, language) : t('unknownMob', language);
-              if (isDiscovered && mob.nameKey.startsWith('endless_')) {
-                const baseNameKey = mob.nameKey.replace('endless_', '');
-                const baseName = tMob(baseNameKey as any, language);
-                name = `${t('endless', language)} ${baseName}`;
-              }
               return (
                 <button
-                  key={mob.nameKey + mobIndex + '-mobile'}
-                  onClick={() => setSelectedMob(mob)}
-                  className={`p-2 rounded-md flex flex-col items-center gap-1 transition-colors flex-shrink-0 w-28 ${selectedMob?.nameKey === mob.nameKey ? 'bg-amber-600/50' : 'hover:bg-stone-700/50'}`}
-                >
-                  <MobPreviewCanvas 
-                    spriteKey={mob.spriteKey} 
-                    coloration={mob.spriteColoration} 
-                    isSilhouette={!isDiscovered} 
-                    className="w-12 h-12 flex-shrink-0"
-                  />
-                  <span className={`font-bold text-xs text-center truncate w-full ${isDiscovered ? 'text-stone-200' : 'text-stone-500'}`}>{name}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Desktop Vertical List */}
-          <div className="hidden md:block flex-grow overflow-y-auto pr-2 bg-stone-900/50 rounded-md">
-            {filteredMobs.map((mob) => {
-              const mobIndex = MOBS.indexOf(mob);
-              const isDiscovered = mobIndex <= highestMobIndexEncountered;
-              let name = isDiscovered ? tMob(mob.nameKey as any, language) : t('unknownMob', language);
-              if (isDiscovered && mob.nameKey.startsWith('endless_')) {
-                const baseNameKey = mob.nameKey.replace('endless_', '');
-                const baseName = tMob(baseNameKey as any, language);
-                name = `${t('endless', language)} ${baseName}`;
-              }
-
-              return (
-                <button 
                   key={mob.nameKey + mobIndex}
                   onClick={() => setSelectedMob(mob)}
-                  className={`w-full text-left p-2 rounded-md my-1 flex items-center gap-2 transition-colors ${selectedMob?.nameKey === mob.nameKey ? 'bg-amber-600/50' : 'hover:bg-stone-700/50'}`}
+                  className={`p-2 rounded-md flex flex-col md:flex-row items-center gap-1 md:gap-2 transition-colors flex-shrink-0 w-28 md:w-full ${selectedMob?.nameKey === mob.nameKey ? 'bg-amber-600/50' : 'hover:bg-stone-700/50'}`}
                 >
-                    <MobPreviewCanvas spriteKey={mob.spriteKey} coloration={mob.spriteColoration} isSilhouette={!isDiscovered} />
-                    <span className={`font-bold ${isDiscovered ? 'text-stone-200' : 'text-stone-500'}`}>{name}</span>
+                  <CharacterSprite
+                    spriteKey={mob.spriteKey}
+                    coloration={mob.spriteColoration}
+                    isSilhouette={!isDiscovered}
+                    className="w-12 h-12 md:w-16 md:h-16 flex-shrink-0"
+                  />
+                  <span className={`font-bold text-xs md:text-base text-center md:text-left truncate md:whitespace-normal w-full ${isDiscovered ? 'text-stone-200' : 'text-stone-500'}`}>
+                    {isDiscovered ? getMobName(mob, language) : t('unknownMob', language)}
+                  </span>
                 </button>
-              )
+              );
             })}
           </div>
         </div>
@@ -184,18 +101,13 @@ export const BestiaryModal: React.FC<BestiaryModalProps> = ({ isOpen, onClose, h
             {selectedMob ? (() => {
                 const mobIndex = MOBS.indexOf(selectedMob);
                 const isDiscovered = mobIndex <= highestMobIndexEncountered;
-                let name = isDiscovered ? tMob(selectedMob.nameKey as any, language) : t('unknownMob', language);
-                if (isDiscovered && selectedMob.nameKey.startsWith('endless_')) {
-                    const baseNameKey = selectedMob.nameKey.replace('endless_', '');
-                    const baseName = tMob(baseNameKey as any, language);
-                    name = `${t('endless', language)} ${baseName}`;
-                }
+                const name = isDiscovered ? getMobName(selectedMob, language) : t('unknownMob', language);
                 const lore = isDiscovered ? tMob(selectedMob.loreKey as any, language) : t('discoverPrompt', language);
 
                 return (
                     <>
                         <div className="flex flex-col sm:flex-row items-center gap-4 border-b border-stone-700 pb-4 mb-4">
-                            <MobPreviewCanvas 
+                            <CharacterSprite 
                                 spriteKey={selectedMob.spriteKey} 
                                 coloration={selectedMob.spriteColoration} 
                                 isSilhouette={!isDiscovered} 

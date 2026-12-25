@@ -21,7 +21,7 @@ export const generateInitialMine = (): TileData[][] => {
     
     // Add 3 guaranteed minerals, ensuring they don't overlap
     for (let i = 0; i < 3; i++) {
-        let mineralRow, mineralCol;
+        let mineralRow: number, mineralCol: number;
         do {
             mineralRow = rewardRows[Math.floor(Math.random() * rewardRows.length)];
             mineralCol = rewardCols[Math.floor(Math.random() * rewardCols.length)];

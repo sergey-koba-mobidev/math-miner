@@ -2,12 +2,12 @@ import type { MobBaseStats } from '../types';
 
 const baseMobs: Omit<MobBaseStats, 'maxHp' | 'attack' | 'defense' | 'evasion' | 'critChance' | 'name' | 'lore'>[] = [
     // Tier 1: Grimy Tunnels (0-9)
-    { nameKey: 'mob_1_name', loreKey: 'mob_1_lore', spriteKey: 'SLIME', spriteColoration: { hueRotate: 0 }},
+    { nameKey: 'mob_1_name', loreKey: 'mob_1_lore', spriteKey: 'SLIME', spriteColoration: { hueRotate: 120 }},
     { nameKey: 'mob_2_name', loreKey: 'mob_2_lore', spriteKey: 'BAT', spriteColoration: { hueRotate: 0 }},
     { nameKey: 'mob_3_name', loreKey: 'mob_3_lore', spriteKey: 'GIANT_RAT', spriteColoration: { hueRotate: 200 }},
     { nameKey: 'mob_4_name', loreKey: 'mob_4_lore', spriteKey: 'GOBLIN', spriteColoration: { hueRotate: 0 }},
     { nameKey: 'mob_5_name', loreKey: 'mob_5_lore', spriteKey: 'SPIDER', spriteColoration: { hueRotate: 200 }},
-    { nameKey: 'mob_6_name', loreKey: 'mob_6_lore', spriteKey: 'SLIME', spriteColoration: { hueRotate: 120 }},
+    { nameKey: 'mob_6_name', loreKey: 'mob_6_lore', spriteKey: 'SLIME', spriteColoration: { hueRotate: 0 }},
     { nameKey: 'mob_7_name', loreKey: 'mob_7_lore', spriteKey: 'GIANT_RAT', spriteColoration: { hueRotate: 300 }},
     { nameKey: 'mob_8_name', loreKey: 'mob_8_lore', spriteKey: 'GOBLIN', spriteColoration: { hueRotate: 30 }},
     { nameKey: 'mob_9_name', loreKey: 'mob_9_lore', spriteKey: 'SLIME', spriteColoration: { hueRotate: 240 }},

@@ -1,4 +1,4 @@
-import type { EquipmentSlot } from '../types';
+import type { EquipmentSlot, MobBaseStats } from '../types';
 import { en } from './translations/en';
 import { ua } from './translations/ua';
 import { pl } from './translations/pl';
@@ -51,4 +51,9 @@ export function tMob(key: MobKey, lang: Language, interpolations?: Record<string
         });
     }
     return str;
+}
+
+export function getMobName(mob: Pick<MobBaseStats, 'nameKey'>, lang: Language): string {
+    const baseName = tMob(mob.nameKey.replace('endless_', '') as MobKey, lang);
+    return mob.nameKey.startsWith('endless_') ? `${t('endless', lang)} ${baseName}` : baseName;
 }

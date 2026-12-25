@@ -58,7 +58,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       <div 
         ref={modalRef}
         tabIndex={-1}
-        className="bg-stone-800 p-4 rounded-lg shadow-2xl border border-stone-500 w-full max-w-lg mx-4 flex flex-col max-h-[90vh]"
+        className="bg-stone-800 p-4 rounded-lg shadow-2xl border border-stone-500 w-full max-w-lg mx-4 flex flex-col max-h-[95%]"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex justify-between items-center mb-4 flex-shrink-0">
@@ -68,7 +68,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         
         <div className="flex-grow overflow-y-auto pr-2 text-stone-300 space-y-6">
             <section>
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center gap-3">
                     <div>
                         <h3 className="font-bold text-lg">{t('gameGuide', language)}</h3>
                         <p className="text-sm text-stone-400">{t('gameGuideDesc', language)}</p>
@@ -126,7 +126,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <section className="border-t border-stone-700 pt-4">
                 <h3 className="text-xl font-bold text-red-400 mb-2">{t('dangerZone', language)}</h3>
                 <div className="space-y-4">
-                    <div className="flex justify-between items-center p-2 bg-stone-900/50 rounded">
+                    <div className="flex justify-between items-center gap-3 p-2 bg-stone-900/50 rounded">
                         <div>
                             <h4 className="font-bold">{t('testingMode', language)}</h4>
                             <p className="text-sm text-stone-400">{t('testingModeDesc', language)}</p>
@@ -140,7 +140,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </label>
                     </div>
 
-                    <div className="flex justify-between items-center p-2 bg-stone-900/50 rounded">
+                    <div className="flex justify-between items-center gap-3 p-2 bg-stone-900/50 rounded">
                         <div>
                             <h4 className="font-bold">{t('regenerateMine', language)}</h4>
                             <p className="text-sm text-stone-400">{t('regenerateMineDesc', language)}</p>
@@ -150,7 +150,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </button>
                     </div>
 
-                    <div className="flex justify-between items-center p-2 bg-stone-900/50 rounded">
+                    <div className="flex justify-between items-center gap-3 p-2 bg-stone-900/50 rounded">
                         <div>
                             <h4 className="font-bold">{t('resetGame', language)}</h4>
                             <p className="text-sm text-stone-400">{t('resetGameDesc', language)}</p>

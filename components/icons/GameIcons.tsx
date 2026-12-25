@@ -22,7 +22,7 @@ const SilverIcon = ({ className }: { className?: string }) => <CanvasIcon draw={
 const GoldIcon = ({ className }: { className?: string }) => <CanvasIcon draw={drawGoldIcon} className={className} />;
 
 export const DynamiteIcon = ({ className }: { className?: string }) => <CanvasIcon draw={drawDynamiteIcon} className={className} />;
-export const DepthIcon = () => <CanvasIcon draw={drawDepthIcon} className="h-8 w-8" />;
+export const DepthIcon = ({ className }: { className?: string }) => <CanvasIcon draw={drawDepthIcon} className={className} />;
 export const ShopIcon = () => <CanvasIcon draw={drawShopIcon} className="h-8 w-8" />;
 export const BestiaryIcon = () => <CanvasIcon draw={drawBestiaryIcon} className="h-8 w-8" />;
 export const SettingsIcon = () => <CanvasIcon draw={drawSettingsIcon} className="h-8 w-8" />;

@@ -36,6 +36,7 @@ export const ua: TranslationSchema = {
   // Math Modal
   solveToDig: 'Розв\'яжи, щоб копати!',
   pickAnswer: 'Або вибери відповідь:',
+  wrongAnswerWait: 'Майже! Подумай ще: {seconds} с',
   check: 'Перевірити',
   dynamiteTitle: 'Використати динаміт (залишилось {dynamiteCount})',
   superpowerModalTitle: 'Вивільни свою Силу!',

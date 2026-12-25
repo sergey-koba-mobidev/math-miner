@@ -1,7 +1,6 @@
-// FIX: Removed extraneous file markers that were causing syntax errors.
-import React, { useRef, useEffect } from 'react';
+import React from 'react';
 import type { CharacterStats, FloatingText, EquipmentLevels, AnimationState } from '../types';
-import { drawCharacter } from '../services/drawing/characterDrawers';
+import { CharacterSprite } from './CharacterSprite';
 import { Language, t } from '../services/translation';
 import { SuperpowerIcon } from './icons/GameIcons';
 
@@ -31,40 +30,8 @@ export const CharacterDisplay: React.FC<CharacterDisplayProps> = ({
   onTriggerSuperpower, superpowerCooldown = 0, isSuperpowerActive = false
 }) => {
   const hpPercentage = (stats.hp / stats.maxHp) * 100;
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animationFrameRef = useRef<number | null>(null);
-  const frameCounter = useRef(0);
-  
   const isHero = !!equipmentLevels;
   const isSuperpowerReady = superpowerCooldown === 0;
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const spriteKey = isHero ? 'HERO' : stats.spriteKey || 'SLIME';
-    const coloration = stats.spriteColoration || { hueRotate: 0 };
-
-    let lastTime = 0;
-    const animate = (timestamp: number) => {
-      if (timestamp - lastTime > 120) { // ~8 FPS
-        lastTime = timestamp;
-        frameCounter.current += 1;
-        drawCharacter(ctx, spriteKey, frameCounter.current, { coloration, equipment: equipmentLevels });
-      }
-      animationFrameRef.current = requestAnimationFrame(animate);
-    };
-    
-    animate(0);
-
-    return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-    };
-  }, [stats, isHero, equipmentLevels, language]);
 
   const animationClasses: Record<AnimationState, string> = {
     idle: '',
@@ -76,11 +43,11 @@ export const CharacterDisplay: React.FC<CharacterDisplayProps> = ({
   const superpowerGlowClass = isSuperpowerActive ? 'animate-superpower-glow' : '';
 
   return (
-    <div className={`relative w-36 sm:w-48 h-[160px] sm:h-[170px] bg-stone-900/60 p-1 sm:p-2 rounded-lg border border-stone-700 shadow-md flex flex-col items-center justify-between transition-all duration-200 ${animationClasses[animationState]} ${superpowerGlowClass}`}>
+    <div className={`relative w-full max-w-[12rem] min-h-[160px] sm:min-h-[170px] short:min-h-[160px] bg-stone-900/60 p-1 sm:p-2 rounded-lg border border-stone-700 shadow-md flex flex-col items-center justify-between transition-all duration-200 ${animationClasses[animationState]} ${superpowerGlowClass}`}>
       {/* Top section: Name and Sprite */}
       <div className="w-full flex flex-col items-center">
-        <div className="h-6 flex items-center justify-center gap-1">
-            <span className="text-center font-bold text-sm sm:text-base text-yellow-100 truncate w-full px-1" style={{ textShadow: '1px 1px 2px black' }}>
+        <div className="h-6 w-full flex items-center justify-center gap-1">
+            <span className="text-center font-bold text-sm sm:text-base text-yellow-100 truncate min-w-0 px-1" style={{ textShadow: '1px 1px 2px black' }}>
             {stats.name}
             </span>
             {isHero && onTriggerSuperpower && (
@@ -100,17 +67,16 @@ export const CharacterDisplay: React.FC<CharacterDisplayProps> = ({
             )}
         </div>
         <div className="h-[64px] sm:h-[72px] w-full flex items-end justify-center">
-            <canvas
-              ref={canvasRef}
-              width="64"
-              height="64"
+            <CharacterSprite
+              spriteKey={isHero ? 'HERO' : stats.spriteKey || 'SLIME'}
+              coloration={stats.spriteColoration}
+              equipment={equipmentLevels}
               style={{
-                imageRendering: 'pixelated',
                 width: isHero ? '68px' : '72px',
                 height: isHero ? '68px' : '72px',
                 transformOrigin: 'bottom',
               }}
-            ></canvas>
+            />
         </div>
       </div>
       
