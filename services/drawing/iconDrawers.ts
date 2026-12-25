@@ -1,11 +1,11 @@
-export const drawDirtIcon = (ctx: CanvasRenderingContext2D, frame: number, size: number) => {
+export const drawDirtIcon = (ctx: CanvasRenderingContext2D, _frame: number, size: number) => {
     ctx.fillStyle = '#6b4f3a';
     ctx.fillRect(0, 0, size, size);
     ctx.fillStyle = '#8e7a6b';
     ctx.fillRect(size*0.2, size*0.3, size*0.2, size*0.2);
     ctx.fillRect(size*0.6, size*0.7, size*0.25, size*0.25);
 };
-export const drawStoneIcon = (ctx: CanvasRenderingContext2D, frame: number, size: number) => {
+export const drawStoneIcon = (ctx: CanvasRenderingContext2D, _frame: number, size: number) => {
     ctx.fillStyle = '#8a8a8a';
     ctx.fillRect(0, 0, size, size);
     ctx.strokeStyle = '#5a5a5a';
@@ -28,7 +28,7 @@ export const drawMineralIcon = (ctx: CanvasRenderingContext2D, frame: number, si
     ctx.fill();
     ctx.shadowBlur = 0;
 };
-export const drawSilverIcon = (ctx: CanvasRenderingContext2D, frame: number, size: number) => {
+export const drawSilverIcon = (ctx: CanvasRenderingContext2D, _frame: number, size: number) => {
     const grad = ctx.createRadialGradient(size*0.4, size*0.4, size*0.05, size/2, size/2, size*0.6);
     grad.addColorStop(0, '#ffffff');
     grad.addColorStop(0.5, '#e0e0e0');
@@ -94,7 +94,7 @@ export const drawDynamiteIcon = (ctx: CanvasRenderingContext2D, frame: number, s
     }
 };
 
-export const drawDepthIcon = (ctx: CanvasRenderingContext2D, frame: number, size: number) => {
+export const drawDepthIcon = (ctx: CanvasRenderingContext2D, _frame: number, size: number) => {
     ctx.fillStyle = '#6b4f3a'; ctx.fillRect(0, size*0.5, size, size*0.5);
     ctx.fillStyle = '#8a8a8a'; ctx.fillRect(0, size*0.7, size, size*0.3);
     const grad = ctx.createLinearGradient(0,0,size,0);

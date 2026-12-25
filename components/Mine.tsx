@@ -1,7 +1,9 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react';
+import React, { useRef, useEffect, useLayoutEffect, useState } from 'react';
 import type { TileData } from '../types';
-import { TILE_SIZE_PX } from '../constants';
+import { TILE_COLS, TILE_SIZE_PX } from '../constants';
 import { drawTile, getTileBaseColor } from '../services/drawing/tileDrawers';
+import { MineLayer, isAnimatedTile } from '../services/drawing/mineLayer';
+import { subscribeToFrames } from '../services/animationLoop';
 import { TileType } from '../types';
 
 interface MineProps {
@@ -79,14 +81,48 @@ const drawImprovedPickaxe = (ctx: CanvasRenderingContext2D, progress: number) =>
 };
 
 
-export const Mine = React.forwardRef<HTMLDivElement, MineProps>(({ grid, onDig, deepestRow, diggingAnimationTarget }, ref) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const staticBackgroundCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const animationFrameRef = useRef<number | null>(null);
+const MAX_PIXEL_RATIO = 2;
+const GLOW_MARGIN = 20;
 
+// Outline of a diggable tile. Canvas shadows are far too slow to draw every frame
+// (especially in Safari), so it is rendered once and then only its opacity is animated.
+const createGlowSprite = (scale: number): HTMLCanvasElement => {
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = Math.ceil((TILE_SIZE_PX + GLOW_MARGIN * 2) * scale);
+  const ctx = sprite.getContext('2d');
+  if (ctx) {
+    ctx.scale(scale, scale);
+    ctx.shadowColor = 'rgba(255, 235, 150, 0.7)';
+    ctx.shadowBlur = 20 * scale; // shadows ignore the canvas transform
+    ctx.strokeStyle = 'rgb(255, 255, 224)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(GLOW_MARGIN + 2, GLOW_MARGIN + 2, TILE_SIZE_PX - 4, TILE_SIZE_PX - 4);
+  }
+  return sprite;
+};
+
+interface Layout {
+  tilePx: number;   // tile size in device pixels, always an integer
+  tileSize: number; // tile size in CSS pixels
+  height: number;   // visible height in CSS pixels
+  ratio: number;    // device pixels per CSS pixel
+}
+
+// Fits all columns into the container; tiles never grow beyond their native size.
+const measureLayout = (container: HTMLElement): Layout | null => {
+  const { clientWidth, clientHeight } = container;
+  if (!clientWidth || !clientHeight) return null;
+  const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+  const tilePx = Math.max(1, Math.floor(Math.min(clientWidth / TILE_COLS, TILE_SIZE_PX) * ratio));
+  return { tilePx, tileSize: tilePx / ratio, height: clientHeight, ratio };
+};
+
+export const Mine: React.FC<MineProps> = ({ grid, onDig, deepestRow, diggingAnimationTarget }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameCounter = useRef(0);
-  const [viewport, setViewport] = useState({ top: 0, height: 0, width: 0 });
-  
+  const [layout, setLayout] = useState<Layout | null>(null);
+
   const diggingAnimationState = useRef<{
     progress: number;
     target: { row: number; col: number };
@@ -94,82 +130,91 @@ export const Mine = React.forwardRef<HTMLDivElement, MineProps>(({ grid, onDig, 
     impactTriggered: boolean;
     isDynamite: boolean;
   } | null>(null);
-  
-  const mineWidth = grid[0].length * TILE_SIZE_PX;
-  const mineHeight = grid.length * TILE_SIZE_PX;
 
-  useEffect(() => {
-    const backgroundCanvas = document.createElement('canvas');
-    backgroundCanvas.width = mineWidth;
-    backgroundCanvas.height = mineHeight;
-    const ctx = backgroundCanvas.getContext('2d');
-    if (!ctx) return;
+  const tileSize = layout?.tileSize ?? 0;
 
-    for (let r = 0; r < grid.length; r++) {
-      for (let c = 0; c < grid[r].length; c++) {
-        const tile = grid[r][c];
-        const isAnimated = tile.type === TileType.CHEST || tile.type === TileType.EASTER_EGG;
-        if (!isAnimated) {
-          ctx.save();
-          ctx.translate(c * TILE_SIZE_PX, r * TILE_SIZE_PX);
-          drawTile(ctx, tile.type, tile.variant, 0, tile.id);
-          ctx.restore();
-        }
-      }
+  // Track the container size: rotation, window resize, Safari toolbars collapsing, etc.
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const update = () => setLayout(prev => {
+      const next = measureLayout(container);
+      const unchanged = prev && next && prev.tilePx === next.tilePx && prev.height === next.height && prev.ratio === next.ratio;
+      return unchanged ? prev : next ?? prev;
+    });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  // Keep the same rows in view when the tile size changes.
+  const previousTileSize = useRef(0);
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (container && tileSize && previousTileSize.current) {
+      container.scrollTop *= tileSize / previousTileSize.current;
     }
-    staticBackgroundCanvasRef.current = backgroundCanvas;
-  }, [grid, mineWidth, mineHeight]);
+    previousTileSize.current = tileSize;
+  }, [tileSize]);
 
   useEffect(() => {
+    const container = containerRef.current;
     const canvas = canvasRef.current;
-    if (!canvas || !staticBackgroundCanvasRef.current) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const ctx = canvas?.getContext('2d');
+    if (!container || !canvas || !ctx || !layout) return;
 
-    let lastTime = 0;
+    const { tilePx, height, ratio } = layout;
+    const scale = tilePx / TILE_SIZE_PX;
+    const layer = new MineLayer(grid, tilePx);
+    const glowSprite = createGlowSprite(scale);
+    const maxScrollTop = grid.length * layout.tileSize - height;
+    const viewHeight = canvas.height / scale; // visible height in tile units (64 per tile)
+    let lastTime: number | null = null;
 
     const render = (timestamp: number) => {
       frameCounter.current += 1;
-      const deltaTime = timestamp - lastTime;
+      const deltaTime = lastTime === null ? 0 : timestamp - lastTime;
       lastTime = timestamp;
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
-      ctx.drawImage(
-        staticBackgroundCanvasRef.current!,
-        0, viewport.top, mineWidth, viewport.height,
-        0, 0, mineWidth, viewport.height
-      );
+      // Safari reports out-of-range values while rubber-banding.
+      const scrollTop = Math.max(0, Math.min(container.scrollTop, maxScrollTop));
+      const scrollPx = Math.round(scrollTop * ratio);
+      const top = scrollPx / scale;
 
-      const startRow = Math.floor(viewport.top / TILE_SIZE_PX);
-      const endRow = Math.min(grid.length - 1, Math.ceil((viewport.top + viewport.height) / TILE_SIZE_PX));
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      layer.draw(ctx, scrollPx, canvas.height);
+
+      // Everything below is drawn in tile units.
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+
+      const startRow = Math.floor(top / TILE_SIZE_PX);
+      const endRow = Math.min(grid.length - 1, Math.floor((top + viewHeight) / TILE_SIZE_PX));
 
       for (let r = startRow; r <= endRow; r++) {
         for (let c = 0; c < grid[r].length; c++) {
           const tile = grid[r][c];
-          const isAnimated = tile.type === TileType.CHEST || tile.type === TileType.EASTER_EGG;
 
-          if (isAnimated) {
+          if (isAnimatedTile(tile.type)) {
             ctx.save();
-            ctx.translate(c * TILE_SIZE_PX, r * TILE_SIZE_PX - viewport.top);
+            ctx.translate(c * TILE_SIZE_PX, r * TILE_SIZE_PX - top);
             drawTile(ctx, tile.type, tile.variant, frameCounter.current, tile.id);
             ctx.restore();
           }
 
           if (isDiggable(r, c, grid)) {
-            ctx.save();
-            ctx.translate(c * TILE_SIZE_PX, r * TILE_SIZE_PX - viewport.top);
-            const glow = 0.6 + Math.sin(frameCounter.current * 0.1 + r * 0.5 + c * 0.3) * 0.4;
-            ctx.shadowColor = `rgba(255, 235, 150, ${glow * 0.7})`;
-            ctx.shadowBlur = 20;
-            ctx.strokeStyle = `rgba(255, 255, 224, ${glow})`;
-            ctx.lineWidth = 2;
-            ctx.strokeRect(2, 2, TILE_SIZE_PX - 4, TILE_SIZE_PX - 4);
-            ctx.restore();
+            ctx.globalAlpha = 0.6 + Math.sin(frameCounter.current * 0.1 + r * 0.5 + c * 0.3) * 0.4;
+            ctx.drawImage(
+              glowSprite,
+              c * TILE_SIZE_PX - GLOW_MARGIN, r * TILE_SIZE_PX - top - GLOW_MARGIN,
+              TILE_SIZE_PX + GLOW_MARGIN * 2, TILE_SIZE_PX + GLOW_MARGIN * 2
+            );
+            ctx.globalAlpha = 1;
           }
         }
       }
-      
+
       if (diggingAnimationState.current) {
         diggingAnimationState.current.progress += deltaTime / 600;
         const { progress, target, particles, impactTriggered, isDynamite } = diggingAnimationState.current;
@@ -209,7 +254,7 @@ export const Mine = React.forwardRef<HTMLDivElement, MineProps>(({ grid, onDig, 
         }
 
         ctx.save();
-        ctx.translate(0, -viewport.top);
+        ctx.translate(0, -top);
         particles.forEach(p => {
           p.x += p.vx; p.y += p.vy; p.vy += 0.2; // gravity
           p.life -= 1;
@@ -224,7 +269,7 @@ export const Mine = React.forwardRef<HTMLDivElement, MineProps>(({ grid, onDig, 
         ctx.save();
         ctx.translate(
             (target.col + 0.5) * TILE_SIZE_PX,
-            (target.row + 0.5) * TILE_SIZE_PX - viewport.top
+            (target.row + 0.5) * TILE_SIZE_PX - top
         );
 
         if (isDynamite) {
@@ -258,7 +303,7 @@ export const Mine = React.forwardRef<HTMLDivElement, MineProps>(({ grid, onDig, 
           if (progress > impactTime && progress < impactTime + 0.2) {
               const flashAlpha = 1 - (progress - impactTime) / 0.2;
               ctx.fillStyle = `rgba(255, 255, 224, ${flashAlpha * 0.9})`;
-              ctx.shadowColor = 'white'; ctx.shadowBlur = 20;
+              ctx.shadowColor = 'white'; ctx.shadowBlur = 20 * scale;
               ctx.beginPath();
               for(let i=0; i<5; i++) {
                   const angle = (i/5) * Math.PI * 2;
@@ -276,86 +321,71 @@ export const Mine = React.forwardRef<HTMLDivElement, MineProps>(({ grid, onDig, 
         if (progress >= 1) diggingAnimationState.current = null;
       }
 
-      animationFrameRef.current = requestAnimationFrame(render);
     };
 
-    animationFrameRef.current = requestAnimationFrame(render);
+    const unsubscribe = subscribeToFrames(render);
     return () => {
-      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+      unsubscribe();
+      layer.dispose();
     };
-  }, [grid, viewport]);
+  }, [grid, layout]);
 
   useEffect(() => {
     if (diggingAnimationTarget) {
-      diggingAnimationState.current = { 
-        progress: 0, 
-        target: { row: diggingAnimationTarget.row, col: diggingAnimationTarget.col }, 
-        particles: [], 
+      diggingAnimationState.current = {
+        progress: 0,
+        target: { row: diggingAnimationTarget.row, col: diggingAnimationTarget.col },
+        particles: [],
         impactTriggered: false,
         isDynamite: diggingAnimationTarget.isDynamite,
       };
     }
   }, [diggingAnimationTarget]);
 
-  const handleScroll = useCallback(() => {
-    const scrollContainer = (ref as React.RefObject<HTMLDivElement>)?.current;
-    if (scrollContainer) {
-      setViewport({
-        top: scrollContainer.scrollTop,
-        height: scrollContainer.clientHeight,
-        width: scrollContainer.clientWidth,
-      });
-    }
-  }, [ref]);
-
+  // Follow the player down. Reads the tile size through a ref so that resizing alone never scrolls.
+  const isReady = layout !== null;
   useEffect(() => {
-    const scrollContainer = (ref as React.RefObject<HTMLDivElement>)?.current;
-    scrollContainer?.addEventListener('scroll', handleScroll);
-    handleScroll();
-    return () => scrollContainer?.removeEventListener('scroll', handleScroll);
-  }, [handleScroll, ref]);
-  
-  useEffect(() => {
-    const scrollContainer = (ref as React.RefObject<HTMLDivElement>)?.current;
-    if (scrollContainer && deepestRow > 5) {
-      const targetScrollTop = Math.max(0, (deepestRow - 3) * TILE_SIZE_PX);
-      if(Math.abs(scrollContainer.scrollTop - targetScrollTop) > TILE_SIZE_PX * 2) {
-        scrollContainer.scrollTo({
-            top: targetScrollTop,
-            behavior: 'smooth',
-        });
-      }
+    const container = containerRef.current;
+    const size = previousTileSize.current;
+    if (!container || !isReady || deepestRow <= 5) return;
+    const targetScrollTop = Math.max(0, (deepestRow - 3) * size);
+    if (Math.abs(container.scrollTop - targetScrollTop) > size * 2) {
+      container.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
     }
-  }, [deepestRow, ref]);
+  }, [deepestRow, isReady]);
 
   const handleInteraction = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const scrollContainer = (ref as React.RefObject<HTMLDivElement>)?.current;
-    if (!scrollContainer || !canvasRef.current || diggingAnimationState.current) return;
-    const rect = canvasRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    
-    const row = Math.floor((y + viewport.top) / TILE_SIZE_PX);
-    const col = Math.floor(x / TILE_SIZE_PX);
+    const container = containerRef.current;
+    if (!container || !tileSize || diggingAnimationState.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const row = Math.floor((e.clientY - rect.top + container.scrollTop) / tileSize);
+    const col = Math.floor((e.clientX - rect.left) / tileSize);
 
-    if (row >= 0 && row < grid.length && col >= 0 && col < grid[0].length) {
-        if (isDiggable(row, col, grid)) {
-            onDig(row, col);
-        }
+    if (grid[row]?.[col] && isDiggable(row, col, grid)) {
+      onDig(row, col);
     }
   };
 
+  const width = tileSize * TILE_COLS;
+
   return (
-    <div ref={ref} className="flex-grow overflow-auto flex justify-center" style={{ cursor: 'pointer' }}>
-      <div style={{ position: 'relative', width: `${mineWidth}px`, height: `${mineHeight}px` }}>
-        <canvas
-          ref={canvasRef}
-          width={mineWidth}
-          height={viewport.height}
-          onClick={handleInteraction}
-          style={{ position: 'absolute', top: `${viewport.top}px`, left: '0' }}
-        />
+    <div
+      ref={containerRef}
+      data-testid="mine"
+      className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-none cursor-pointer"
+    >
+      <div className="mx-auto" style={{ width, height: tileSize * grid.length }}>
+        {layout && (
+          <canvas
+            ref={canvasRef}
+            width={layout.tilePx * TILE_COLS}
+            height={Math.round(layout.height * layout.ratio)}
+            onClick={handleInteraction}
+            className="block sticky top-0"
+            style={{ width, height: layout.height }}
+          />
+        )}
       </div>
     </div>
   );
-});
+};

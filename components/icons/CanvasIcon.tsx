@@ -1,4 +1,5 @@
-import React, { useRef, useEffect } from 'react';
+import React from 'react';
+import { useCanvasAnimation } from '../../hooks/useCanvasAnimation';
 
 interface CanvasIconProps {
   draw: (ctx: CanvasRenderingContext2D, frame: number, size: number) => void;
@@ -6,36 +7,13 @@ interface CanvasIconProps {
   resolution?: number;
 }
 
+const FRAME_INTERVAL_MS = 100; // ~10 FPS for icons
+
 const CanvasIcon: React.FC<CanvasIconProps> = ({ draw, className = 'w-8 h-8', resolution = 32 }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animationFrameRef = useRef<number | null>(null);
-  const frameCounter = useRef(0);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let lastTime = 0;
-    const animate = (timestamp: number) => {
-      if (timestamp - lastTime > 100) { // ~10 FPS for icons
-        lastTime = timestamp;
-        frameCounter.current += 1;
-        ctx.clearRect(0, 0, resolution, resolution);
-        draw(ctx, frameCounter.current, resolution);
-      }
-      animationFrameRef.current = requestAnimationFrame(animate);
-    };
-
-    animate(0);
-
-    return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-    };
-  }, [draw, resolution]);
+  const canvasRef = useCanvasAnimation((ctx, frame) => {
+    ctx.clearRect(0, 0, resolution, resolution);
+    draw(ctx, frame, resolution);
+  }, FRAME_INTERVAL_MS);
 
   return <canvas ref={canvasRef} width={resolution} height={resolution} className={className} style={{ imageRendering: 'pixelated' }} />;
 };

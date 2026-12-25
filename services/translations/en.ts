@@ -34,6 +34,7 @@ export const en = {
   // Math Modal
   solveToDig: 'Solve to Dig!',
   pickAnswer: 'Or pick an answer:',
+  wrongAnswerWait: 'Not quite! Think it over: {seconds}s',
   check: 'Check',
   dynamiteTitle: 'Use Dynamite ({dynamiteCount} left)',
   superpowerModalTitle: 'Unleash Your Power!',

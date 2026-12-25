@@ -2,6 +2,7 @@
 
 ```
 npm run generate-pwa-assets
-npm run build
-npm ru ndeploy
+npm run deploy
 ```
+
+`npm run deploy` builds the game and publishes `dist` to the `gh-pages` branch.

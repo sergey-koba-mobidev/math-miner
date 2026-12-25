@@ -971,6 +971,7 @@ const drawLegs = (ctx: CanvasRenderingContext2D, level: number, frame: number, b
             if (level === 6) { ctx.fillStyle = '#e0e0e0'; }
             if (level === 7) { ctx.fillStyle = '#c8e6c9'; }
             if (level === 8) { ctx.fillStyle = '#78909c'; }
+            if (level === 10) { ctx.fillStyle = '#212121'; } // Obsidian
             draw = () => {
                 // Thigh plates (Cuisses)
                 ctx.fillRect(22, 0, 8, 6);
@@ -984,7 +985,6 @@ const drawLegs = (ctx: CanvasRenderingContext2D, level: number, frame: number, b
             };
             break;
         case 9: ctx.fillStyle = '#795548'; break; // Orcish Loincloth (use leather color)
-        case 10: ctx.fillStyle = '#212121'; break; // Obsidian
         case 14: // Demonbone Greaves
             ctx.fillStyle = '#f5f5f5';
             draw = () => {
@@ -1284,7 +1284,7 @@ const drawGoblin: DrawFunction = (ctx, frame, color, isSilhouette) => {
     ctx.fillRect(35, 26 + bob, 3, 3);
 };
 
-const drawSkeleton: DrawFunction = (ctx, frame, color, isSilhouette) => {
+const drawSkeleton: DrawFunction = (ctx, frame, _color, isSilhouette) => {
     const bob = Math.sin(frame * Math.PI / 16) * 1;
     ctx.fillStyle = isSilhouette ? getPrimaryColor(0, true) : 'white';
     ctx.strokeStyle = isSilhouette ? getShadowColor(0, true) : '#e0e0e0';
@@ -1343,7 +1343,6 @@ const drawSkeleton: DrawFunction = (ctx, frame, color, isSilhouette) => {
 const drawOrc: DrawFunction = (ctx, frame, color, isSilhouette) => {
     const bob = Math.sin(frame * Math.PI / 8);
     const primary = isSilhouette ? getPrimaryColor(0, true) : color;
-    const shadow = isSilhouette ? getShadowColor(0, true) : `hsl(${parseInt(color.match(/hsl\((\d+)/)?.[1] || '0')}, 60%, 30%)`;
     const leather = isSilhouette ? getShadowColor(0, true) : '#a1887f';
 
     // Legs
@@ -1457,6 +1456,7 @@ const drawGiantRat: DrawFunction = (ctx, frame, color, isSilhouette) => {
     ctx.beginPath(); ctx.moveTo(14, 45+bob); ctx.quadraticCurveTo(5, 50+bob, 10, 55+bob); ctx.stroke();
     
     // Legs
+    ctx.fillStyle = primary;
     ctx.fillRect(24, 48+bob, 6, 8);
     ctx.fillRect(40, 48+bob, 6, 8);
 
@@ -1580,7 +1580,7 @@ const drawElemental: DrawFunction = (ctx, frame, color, isSilhouette) => {
     ctx.globalAlpha = 1;
 };
 
-const drawMimic: DrawFunction = (ctx, frame, color, isSilhouette) => {
+const drawMimic: DrawFunction = (ctx, frame, _color, isSilhouette) => {
     // Box
     ctx.fillStyle = isSilhouette ? getPrimaryColor(0, true) : '#7b5e53';
     ctx.fillRect(10, 26, 44, 28);
@@ -1648,6 +1648,8 @@ const drawTroll: DrawFunction = (ctx, frame, color, isSilhouette) => {
 const drawGhoul: DrawFunction = (ctx, frame, color, isSilhouette) => {
     const bob = Math.sin(frame * Math.PI / 8);
     const primary = isSilhouette ? getPrimaryColor(0, true) : color;
+
+    ctx.fillStyle = primary;
 
     // Legs
     ctx.fillRect(26, 48 + bob, 6, 10);
@@ -1752,8 +1754,6 @@ const drawShadow: DrawFunction = (ctx, frame, color, isSilhouette) => {
     const x1 = 32 + Math.sin(frame * 0.05) * 5;
     const y1 = 32 + Math.cos(frame * 0.05) * 5;
     const r1 = 15 + Math.sin(frame * 0.05) * 3;
-    const x2 = 32 + Math.cos(frame * 0.05) * 5;
-    const y2 = 32 + Math.sin(frame * 0.05) * 5;
     const r2 = 15 + Math.cos(frame * 0.05) * 3;
     ctx.ellipse(x1, y1, r1, r2, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -1768,7 +1768,6 @@ const drawShadow: DrawFunction = (ctx, frame, color, isSilhouette) => {
 
 const drawLich: DrawFunction = (ctx, frame, color, isSilhouette) => {
     const bob = Math.sin(frame * 0.1);
-    const primary = isSilhouette ? getPrimaryColor(0, true) : color;
     const shadow = isSilhouette ? getShadowColor(0, true) : `hsl(${parseInt(color.match(/hsl\((\d+)/)?.[1] || '0')}, 60%, 30%)`;
 
     // Robes

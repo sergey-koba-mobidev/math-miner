@@ -36,6 +36,7 @@ export const es: TranslationSchema = {
   // Math Modal
   solveToDig: '¡Resuelve para Cavar!',
   pickAnswer: 'O elige una respuesta:',
+  wrongAnswerWait: '¡Casi! Piénsalo bien: {seconds} s',
   check: 'Comprobar',
   dynamiteTitle: 'Usar Dinamita ({dynamiteCount} restantes)',
   superpowerModalTitle: '¡Desata tu Poder!',

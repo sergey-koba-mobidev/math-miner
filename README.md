@@ -10,11 +10,14 @@ View your app in AI Studio: https://ai.studio/apps/drive/1wg1R2UClm11qtERagJ-Lc0
 
 ## Run Locally
 
-**Prerequisites:**  Node.js
+**Prerequisites:** Docker
 
+```
+docker compose up dev                              # dev server with hot reload: http://localhost:5173/math-miner/
+docker compose up preview                          # production build: http://localhost:4173/math-miner/
+docker compose run --rm dev npm run typecheck      # type check
+docker compose up -d --force-recreate preview      # rebuild, then run the WebKit (Safari engine) tests
+docker compose run --rm e2e
+```
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+To test on a real iPhone or iPad in the same network, open `http://<your-LAN-IP>:5173/math-miner/`.
